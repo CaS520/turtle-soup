@@ -25,6 +25,10 @@ const App: React.FC = () => {
   const [savedGames, setSavedGames] = useState<SavedGame[]>([]);
   const [inspiration, setInspiration] = useState<number>(3); 
 
+  // Mobile Tab State: 'soup' (Puzzle/Image) or 'chat' (Interaction)
+  const [mobileTab, setMobileTab] = useState<'soup' | 'chat'>('soup');
+  const [hasNewSoupUpdate, setHasNewSoupUpdate] = useState(false);
+
   // Load saves and inspiration on mount
   useEffect(() => {
     const storedSaves = localStorage.getItem(STORAGE_KEY);
@@ -47,7 +51,6 @@ const App: React.FC = () => {
 
   // Persist State
   useEffect(() => {
-    // Whenever savedGames changes, sync to localStorage immediately
     localStorage.setItem(STORAGE_KEY, JSON.stringify(savedGames));
   }, [savedGames]);
 
@@ -105,6 +108,9 @@ const App: React.FC = () => {
     if (save.isWon) setStatus(GameStatus.WON);
     else if (save.isLost) setStatus(GameStatus.LOST);
     else setStatus(GameStatus.PLAYING);
+    
+    // Reset tabs
+    setMobileTab('soup');
   };
 
   const saveCurrentGame = (currentSoup: SoupData, currentMessages: Message[], count: number, isWon: boolean, isLost: boolean) => {
@@ -157,6 +163,7 @@ const App: React.FC = () => {
       setMessages([]); 
       setQuestionCount(0);
       setStatus(GameStatus.PLAYING);
+      setMobileTab('soup'); // Start on the story tab
       
       // Save initial state
       saveCurrentGame(newSoup, [], 0, false, false);
@@ -217,6 +224,11 @@ const App: React.FC = () => {
           currentSurface: (result.isSolved || isLost) ? soupData.fullStory : result.updatedSurface 
         };
         setSoupData(currentSoup);
+        
+        // Notify mobile user that story updated if they are on chat tab
+        if (result.updatedSurface !== soupData.currentSurface) {
+             setHasNewSoupUpdate(true);
+        }
       }
 
       // Determine answer tag
@@ -243,6 +255,7 @@ const App: React.FC = () => {
       // Status Update
       if (result.isSolved) {
         setStatus(GameStatus.WON);
+        setMobileTab('soup'); // Switch to story to see the full truth
         saveCurrentGame(currentSoup, updatedMessages, newCount, true, false);
         
         // Reward Logic
@@ -253,6 +266,7 @@ const App: React.FC = () => {
 
       } else if (isLost) {
         setStatus(GameStatus.LOST);
+        setMobileTab('soup'); // Switch to story to see truth
         saveCurrentGame(currentSoup, updatedMessages, newCount, false, true);
       } else {
         setStatus(GameStatus.PLAYING);
@@ -291,26 +305,59 @@ const App: React.FC = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
              </svg>
           </button>
-          <span className="font-bold text-lg tracking-widest text-[#d6d3d1] uppercase opacity-80" style={{ fontFamily: '"Crimson Text", serif' }}>
+          
+          {/* Mobile Tab Switcher (Replaces Title on Mobile when Game is Active) */}
+          {isGameActive ? (
+            <div className="flex md:hidden bg-[#0c0a09] border border-stone-800 rounded-md p-1 gap-1">
+                <button
+                   onClick={() => {
+                     setMobileTab('soup');
+                     setHasNewSoupUpdate(false);
+                   }}
+                   className={`px-3 py-1 text-xs font-bold rounded-sm transition-colors relative ${mobileTab === 'soup' ? 'bg-[#292524] text-amber-500 shadow-sm' : 'text-stone-500'}`}
+                >
+                  汤面
+                  {hasNewSoupUpdate && mobileTab !== 'soup' && (
+                     <span className="absolute -top-1 -right-1 w-2 h-2 bg-amber-600 rounded-full animate-pulse"></span>
+                  )}
+                </button>
+                <button
+                   onClick={() => setMobileTab('chat')}
+                   className={`px-3 py-1 text-xs font-bold rounded-sm transition-colors ${mobileTab === 'chat' ? 'bg-[#292524] text-amber-500 shadow-sm' : 'text-stone-500'}`}
+                >
+                  审讯
+                </button>
+            </div>
+          ) : (
+            <span className="font-bold text-lg tracking-widest text-[#d6d3d1] uppercase opacity-80 md:block hidden" style={{ fontFamily: '"Crimson Text", serif' }}>
+                Sea Turtle
+            </span>
+          )}
+
+          {/* Desktop Title */}
+          <span className="font-bold text-lg tracking-widest text-[#d6d3d1] uppercase opacity-80 md:block hidden" style={{ fontFamily: '"Crimson Text", serif' }}>
             Sea Turtle
           </span>
         </div>
         
         {isGameActive && (
-          <div className="flex items-center gap-4 text-xs font-mono text-stone-500">
-             <div className="flex items-center gap-2">
-                 <span>INSIGHT</span>
+          <div className="flex items-center gap-2 md:gap-4 text-xs font-mono text-stone-500">
+             <div className="flex items-center gap-1 md:gap-2">
+                 <span className="hidden md:inline">INSIGHT</span>
+                 <svg className="w-3 h-3 md:hidden text-amber-600" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" /></svg>
                  <span className="text-amber-600 font-bold">{inspiration}</span>
              </div>
+             
              {gameConfig?.maxQuestions && (
-               <div className={`${questionCount >= gameConfig.maxQuestions ? 'text-red-500' : ''}`}>
-                 TURN: {questionCount}/{gameConfig.maxQuestions}
+               <div className={`${questionCount >= gameConfig.maxQuestions ? 'text-red-500' : ''} border-l border-stone-800 pl-2`}>
+                 <span className="hidden md:inline">TURN: </span>
+                 {questionCount}/{gameConfig.maxQuestions}
                </div>
              )}
              
             <button 
               onClick={handleEndGame}
-              className="hover:text-stone-300 transition-colors border border-stone-800 px-2 py-1 rounded"
+              className="hidden md:block hover:text-stone-300 transition-colors border border-stone-800 px-2 py-1 rounded ml-2"
             >
               SAVE
             </button>
@@ -365,10 +412,17 @@ const App: React.FC = () => {
         {/* Active Game Layout */}
         {soupData && (
           <>
-            {/* Left/Top Panel: Soup Surface */}
-            <div className="flex-none h-[40%] md:h-full md:w-5/12 relative overflow-hidden flex flex-col border-b md:border-b-0 md:border-r border-[#292524] bg-[#1c1917] shadow-2xl z-20">
+            {/* 
+                LEFT/TOP PANEL: Soup Surface (Story & Image) 
+                Mobile: Full width/height when tab is 'soup'. Hidden otherwise.
+                Desktop: Always visible, 5/12 width.
+            */}
+            <div className={`
+                md:w-5/12 md:flex md:flex-col md:relative md:border-r border-[#292524] bg-[#1c1917] shadow-2xl z-20
+                ${mobileTab === 'soup' ? 'flex flex-col w-full h-full absolute inset-0 z-30' : 'hidden'}
+            `}>
                <div className="flex-1 overflow-y-auto scrollbar-thin">
-                   <div className="max-w-xl mx-auto h-full flex flex-col justify-start">
+                   <div className="max-w-xl mx-auto h-full flex flex-col justify-start pb-20 md:pb-0">
                      <SoupCard 
                         title={soupData.title} 
                         content={soupData.currentSurface} 
@@ -382,7 +436,7 @@ const App: React.FC = () => {
                         isWon={status === GameStatus.WON || status === GameStatus.LOST}
                      />
                      {status === GameStatus.LOST && (
-                        <div className="mt-4 mx-4 p-3 bg-red-950/30 border border-red-900/50 text-red-500 text-sm text-center font-serif tracking-widest">
+                        <div className="mt-4 mx-4 p-3 bg-red-950/30 border border-red-900/50 text-red-500 text-sm text-center font-serif tracking-widest mb-8">
                           FAILED
                         </div>
                      )}
@@ -390,8 +444,15 @@ const App: React.FC = () => {
                </div>
             </div>
 
-            {/* Right/Bottom Panel: Chat */}
-            <div className="flex-1 flex flex-col h-[60%] md:h-full relative bg-[#0c0a09]">
+            {/* 
+                RIGHT/BOTTOM PANEL: Chat 
+                Mobile: Full width/height when tab is 'chat'. Hidden otherwise.
+                Desktop: Always visible, flex-1.
+            */}
+            <div className={`
+                md:flex-1 md:flex md:flex-col md:relative bg-[#0c0a09]
+                ${mobileTab === 'chat' ? 'flex flex-col w-full h-full absolute inset-0 z-30' : 'hidden'}
+            `}>
               
               <ChatArea 
                 messages={messages} 
@@ -415,7 +476,7 @@ const App: React.FC = () => {
                         status === GameStatus.LOST ? "" :
                         "Type command..."
                       }
-                      className="flex-1 bg-[#0c0a09] text-stone-200 px-4 py-4 focus:outline-none placeholder-stone-700 font-serif tracking-wide text-base"
+                      className="flex-1 bg-[#0c0a09] text-stone-200 px-4 py-4 focus:outline-none placeholder-stone-700 font-serif tracking-wide text-base min-w-0"
                       autoFocus
                       enterKeyHint="send"
                       autoComplete="off"
@@ -424,7 +485,7 @@ const App: React.FC = () => {
                     <button
                       type="submit"
                       disabled={!inputValue.trim() || status === GameStatus.PROCESSING_TURN || status === GameStatus.WON || status === GameStatus.LOST}
-                      className="bg-[#1c1917] text-stone-400 px-5 hover:text-amber-500 hover:bg-[#292524] disabled:opacity-50 disabled:cursor-not-allowed transition-all border-l border-stone-800"
+                      className="bg-[#1c1917] text-stone-400 px-4 md:px-5 hover:text-amber-500 hover:bg-[#292524] disabled:opacity-50 disabled:cursor-not-allowed transition-all border-l border-stone-800 whitespace-nowrap"
                     >
                       ENTER
                     </button>
