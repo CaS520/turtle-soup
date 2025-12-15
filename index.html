@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0a09" />
+    <title>海龟汤幻境</title>
+    <!-- Keeping Tailwind CDN for styling to preserve your current setup -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              'oil-dark': '#0c0a09',
+              'oil-paper': '#eaddcf',
+              'oil-amber': '#78350f',
+              'oil-red': '#450a0a',
+            },
+            fontFamily: {
+              serif: ['"Crimson Text"', 'Georgia', 'serif'],
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+            },
+            animation: {
+              'fade-in': 'fadeIn 0.8s ease-out',
+              'float': 'float 6s ease-in-out infinite',
+              'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+              'shine': 'shine 3s infinite',
+              'music-bar': 'musicBar 1s ease-in-out infinite',
+            },
+            keyframes: {
+              fadeIn: {
+                '0%': { opacity: '0', filter: 'blur(5px)' },
+                '100%': { opacity: '1', filter: 'blur(0)' },
+              },
+              float: {
+                '0%, 100%': { transform: 'translateY(0) rotate(0deg)' },
+                '50%': { transform: 'translateY(-15px) rotate(2deg)' },
+              },
+              shine: {
+                '0%': { transform: 'translateX(-100%) skewX(-12deg)' },
+                '20%': { transform: 'translateX(100%) skewX(-12deg)' },
+                '100%': { transform: 'translateX(100%) skewX(-12deg)' }
+              },
+              musicBar: {
+                '0%, 100%': { height: '30%' },
+                '50%': { height: '100%' },
+              }
+            }
+          },
+        },
+      }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+      html, body {
+        height: 100%;
+        overflow: hidden; /* Prevent body scroll, handle inside app */
+        background-color: #0c0a09;
+        color: #d6d3d1;
+        font-family: 'Crimson Text', serif;
+      }
+      
+      /* Global Canvas Texture Overlay */
+      body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-image: url("https://www.transparenttextures.com/patterns/canvas-orange.png");
+        opacity: 0.15;
+        pointer-events: none;
+        z-index: 9999;
+        mix-blend-mode: overlay;
+      }
+
+      /* Custom scrollbar */
+      .scrollbar-thin::-webkit-scrollbar {
+        width: 6px;
+      }
+      .scrollbar-thin::-webkit-scrollbar-track {
+        background: #1c1917;
+      }
+      .scrollbar-thin::-webkit-scrollbar-thumb {
+        background-color: #44403c;
+        border-radius: 3px;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "vite": "https://esm.sh/vite@^7.3.0",
+    "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^5.1.2",
+    "@google/genai": "https://esm.sh/@google/genai@^1.33.0",
+    "path": "https://esm.sh/path@^0.12.7",
+    "electron": "https://esm.sh/electron@^39.2.7",
+    "url": "https://esm.sh/url@^0.11.4"
+  }
+}
+</script>
+</head>
+  <body>
+    <!-- SVG Filters for Oil Painting Effect -->
+    <svg width="0" height="0" style="position: absolute; pointer-events: none;">
+      <defs>
+        <filter id="oil-paint-effect">
+          <!-- Lower baseFrequency means larger "strokes", less noise -->
+          <feTurbulence type="fractalNoise" baseFrequency="0.006" numOctaves="3" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G" />
+          <feColorMatrix type="saturate" values="1.4" />
+        </filter>
+        <filter id="paper-texture">
+          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="5" result="noise" />
+          <feDiffuseLighting in="noise" lighting-color="#eaddcf" surfaceScale="2">
+            <feDistantLight azimuth="45" elevation="60" />
+          </feDiffuseLighting>
+        </filter>
+      </defs>
+    </svg>
+    <div id="root" class="h-full"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>
